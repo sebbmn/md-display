@@ -1,0 +1,14 @@
+/* Optional repo-level style override (subtle warm umber accent) */
+:root {
+  --accent: #7c3f2c;
+  --accent-hover: #5e2f20;
+}
+
+[data-theme='dark'] {
+  --accent: #d99a82;
+  --accent-hover: #eab5a1;
+}
+
+blockquote {
+  border-left-color: var(--accent);
+}
