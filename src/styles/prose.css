@@ -1,0 +1,432 @@
+/* GitHub Flavored Markdown prose styles (overridable via repo style.css) */
+.md-prose {
+  font-family: var(--font-body);
+  font-size: 0.96875rem;
+  line-height: 1.75;
+  color: var(--fg-body);
+  word-wrap: break-word;
+}
+
+.md-prose > *:first-child {
+  margin-top: 0;
+}
+
+.md-prose > *:last-child {
+  margin-bottom: 0;
+}
+
+.md-prose h1 {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.75rem, 4vw, 2.05rem);
+  font-weight: 400;
+  line-height: 1.22;
+  letter-spacing: -0.022em;
+  color: var(--fg);
+  margin: 0 0 1.25rem;
+  scroll-margin-top: 2rem;
+}
+
+.md-prose h2,
+.md-prose h3,
+.md-prose h4,
+.md-prose h5,
+.md-prose h6 {
+  font-family: var(--font-heading);
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  color: var(--fg);
+  margin: 2.35rem 0 0.75rem;
+  scroll-margin-top: 2rem;
+}
+
+.md-prose h2 {
+  font-size: 1.125rem;
+}
+
+.md-prose h3 {
+  font-size: 1rem;
+}
+
+.md-prose h4 {
+  font-size: 0.9375rem;
+}
+
+.md-prose .md-heading-anchor {
+  margin-left: 0.45rem;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  color: var(--muted);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+.md-prose h1:hover .md-heading-anchor,
+.md-prose h2:hover .md-heading-anchor,
+.md-prose h3:hover .md-heading-anchor,
+.md-prose h4:hover .md-heading-anchor,
+.md-prose .md-heading-anchor:focus-visible {
+  opacity: 1;
+}
+
+.md-prose .md-heading-anchor:hover {
+  color: var(--fg);
+}
+
+.md-prose p {
+  margin: 0 0 1.25rem;
+}
+
+.md-prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+  transition: text-decoration-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+.md-prose a:hover {
+  color: var(--accent-hover);
+  text-decoration-color: var(--accent-hover);
+}
+
+.md-prose strong {
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.md-prose em {
+  font-style: italic;
+}
+
+.md-prose hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 2.5rem 0;
+}
+
+.md-prose ul,
+.md-prose ol {
+  margin: 0 0 1.25rem;
+  padding-left: 1.45rem;
+}
+
+.md-prose li {
+  margin: 0.35rem 0;
+}
+
+.md-prose li::marker {
+  color: var(--muted);
+}
+
+.md-prose li > ul,
+.md-prose li > ol {
+  margin-top: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+
+/* GFM Task Lists */
+.md-prose li:has(> input[type='checkbox']) {
+  list-style: none;
+  margin-left: -1.35rem;
+}
+
+.md-prose input[type='checkbox'] {
+  margin: 0 0.55rem 0 0;
+  vertical-align: middle;
+  accent-color: var(--fg);
+}
+
+/* Editorial Blockquotes */
+.md-prose blockquote {
+  margin: 1.65rem 0;
+  padding: 0.15rem 0 0.15rem 1.2rem;
+  border-left: 1.5px solid var(--border-strong);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.03125rem;
+  color: var(--fg-secondary);
+}
+
+.md-prose blockquote > *:last-child {
+  margin-bottom: 0;
+}
+
+/* GitHub Alerts */
+.md-prose .md-alert {
+  margin: 1.6rem 0;
+  padding: 0.85rem 1.05rem;
+  border-left: 2px solid var(--info);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--info-soft);
+  font-size: 0.9125rem;
+}
+
+.md-prose .md-alert-title {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.3rem;
+  color: var(--info);
+}
+
+.md-prose .md-alert-body > *:last-child {
+  margin-bottom: 0;
+}
+
+.md-prose .md-alert-tip {
+  border-left-color: var(--tip);
+  background: var(--tip-soft);
+}
+.md-prose .md-alert-tip .md-alert-title {
+  color: var(--tip);
+}
+
+.md-prose .md-alert-important {
+  border-left-color: var(--important);
+  background: var(--important-soft);
+}
+.md-prose .md-alert-important .md-alert-title {
+  color: var(--important);
+}
+
+.md-prose .md-alert-warning {
+  border-left-color: var(--warning);
+  background: var(--warning-soft);
+}
+.md-prose .md-alert-warning .md-alert-title {
+  color: var(--warning);
+}
+
+.md-prose .md-alert-caution {
+  border-left-color: var(--danger);
+  background: var(--danger-soft);
+}
+.md-prose .md-alert-caution .md-alert-title {
+  color: var(--danger);
+}
+
+/* Inline Code & Code Blocks */
+.md-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+}
+
+.md-prose :not(pre) > code {
+  padding: 0.14rem 0.36rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--fg);
+}
+
+.md-prose .md-code-block {
+  margin: 1.6rem 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.md-prose .md-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.4rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.md-prose .md-code-copy {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: color 150ms var(--ease-out);
+}
+
+.md-prose .md-code-copy:hover {
+  color: var(--fg);
+}
+
+.md-prose pre {
+  margin: 0;
+  padding: 1rem 1.05rem;
+  overflow-x: auto;
+  font-size: 0.8125rem;
+  line-height: 1.65;
+}
+
+.md-prose pre code {
+  background: transparent;
+  padding: 0;
+  font-size: inherit;
+}
+
+/* Tables */
+.md-prose .md-table-wrap {
+  margin: 1.6rem 0;
+  overflow-x: auto;
+}
+
+.md-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.md-prose th,
+.md-prose td {
+  padding: 0.65rem 0.85rem 0.65rem 0;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.md-prose th {
+  font-weight: 500;
+  color: var(--fg);
+  border-bottom-color: var(--border-strong);
+}
+
+/* Images & Media */
+.md-prose img {
+  max-width: 100%;
+  height: auto;
+  display: inline-block;
+  vertical-align: middle;
+  border-radius: var(--radius-sm);
+}
+
+.md-prose p > img:only-child {
+  display: block;
+  margin: 1.75rem 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+}
+
+.md-prose a > img {
+  margin: 0.15rem 0.25rem 0.15rem 0;
+}
+
+.md-prose details {
+  margin: 1.25rem 0;
+  padding: 0.65rem 0.95rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.md-prose summary {
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.md-prose kbd {
+  font-family: var(--font-mono);
+  font-size: 0.78em;
+  padding: 0.1rem 0.35rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--fg);
+}
+
+/* Restrained, Low-Saturation Syntax Highlighting */
+.hljs-comment,
+.hljs-quote {
+  color: #8f8f89;
+  font-style: italic;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-subst {
+  color: #171716;
+  font-weight: 500;
+}
+
+.hljs-string,
+.hljs-doctag,
+.hljs-regexp,
+.hljs-addition {
+  color: #2d6342;
+}
+
+.hljs-number,
+.hljs-literal,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-attr {
+  color: #3a5a8c;
+}
+
+.hljs-title,
+.hljs-section,
+.hljs-selector-id,
+.hljs-function .hljs-title {
+  color: #4f4668;
+}
+
+.hljs-type,
+.hljs-class .hljs-title,
+.hljs-built_in {
+  color: #7d5228;
+}
+
+.hljs-deletion {
+  color: #b43c32;
+}
+
+[data-theme='dark'] .hljs-comment,
+[data-theme='dark'] .hljs-quote {
+  color: #6e6e68;
+}
+
+[data-theme='dark'] .hljs-keyword,
+[data-theme='dark'] .hljs-selector-tag,
+[data-theme='dark'] .hljs-subst {
+  color: #f0f0ec;
+  font-weight: 500;
+}
+
+[data-theme='dark'] .hljs-string,
+[data-theme='dark'] .hljs-doctag,
+[data-theme='dark'] .hljs-regexp,
+[data-theme='dark'] .hljs-addition {
+  color: #85c299;
+}
+
+[data-theme='dark'] .hljs-number,
+[data-theme='dark'] .hljs-literal,
+[data-theme='dark'] .hljs-variable,
+[data-theme='dark'] .hljs-template-variable,
+[data-theme='dark'] .hljs-attr {
+  color: #93b5e1;
+}
+
+[data-theme='dark'] .hljs-title,
+[data-theme='dark'] .hljs-section,
+[data-theme='dark'] .hljs-selector-id,
+[data-theme='dark'] .hljs-function .hljs-title {
+  color: #c6b6e2;
+}
+
+[data-theme='dark'] .hljs-type,
+[data-theme='dark'] .hljs-class .hljs-title,
+[data-theme='dark'] .hljs-built_in {
+  color: #d6a777;
+}
+
+[data-theme='dark'] .hljs-deletion {
+  color: #e2786f;
+}
