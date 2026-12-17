@@ -14,6 +14,20 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export function formatDisplayDate(raw: string): string {
+  const isoMatch = raw.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!isoMatch) return raw.trim();
+  const year = Number.parseInt(isoMatch[1], 10);
+  const monthIdx = Number.parseInt(isoMatch[2], 10) - 1;
+  const day = Number.parseInt(isoMatch[3], 10);
+  if (monthIdx < 0 || monthIdx > 11 || day < 1 || day > 31) {
+    return raw.trim();
+  }
+  return `${MONTHS[monthIdx]} ${day}, ${year}`;
+}
+
 const EXAMPLE_REPOS = [
   { id: 'markedjs/marked', label: 'markedjs/marked', tag: 'GFM + docs/' },
   { id: 'honojs/hono', label: 'honojs/hono', tag: 'README + docs/' },
@@ -34,7 +48,8 @@ export function renderHeader(opts: HeaderOptions): string {
   const homeHref = buildRouteUrl({ repo: route.repo, ref: route.ref });
   const crumbs: string[] = [];
 
-  const isRootCurrent = !route.section && !route.article;
+  const isRootCurrent = !route.section && !route.article && !route.tag;
+
   if (isRootCurrent) {
     crumbs.push(
       `<li><span class="crumb-current" aria-current="page">${escapeHtml(rootLabel)}</span></li>`,
@@ -45,7 +60,12 @@ export function renderHeader(opts: HeaderOptions): string {
     );
   }
 
-  if (route.section === ALL_SECTION_KEY && !route.article) {
+  if (route.tag && !route.article) {
+    crumbs.push(`<li class="crumb-sep" aria-hidden="true">/</li>`);
+    crumbs.push(
+      `<li><span class="crumb-current crumb-tag" aria-current="page">#${escapeHtml(route.tag)}</span></li>`,
+    );
+  } else if (route.section === ALL_SECTION_KEY && !route.article) {
     crumbs.push(`<li class="crumb-sep" aria-hidden="true">/</li>`);
     crumbs.push(`<li><span class="crumb-current" aria-current="page">All</span></li>`);
   } else if (route.section && route.section !== ALL_SECTION_KEY) {
@@ -66,13 +86,6 @@ export function renderHeader(opts: HeaderOptions): string {
         `<li><span class="crumb-current" aria-current="page">${escapeHtml(sectionLabel)}</span></li>`,
       );
     }
-  }
-
-  if (route.article) {
-    crumbs.push(`<li class="crumb-sep" aria-hidden="true">/</li>`);
-    crumbs.push(
-      `<li><span class="crumb-current crumb-file" aria-current="page">${escapeHtml(route.article)}</span></li>`,
-    );
   }
 
   const categoryNavHtml =
@@ -165,9 +178,9 @@ export function renderLanding(
         <h2 class="landing-section-title">Conventions</h2>
         <ul class="conventions-list">
           <li>Root <code>.md</code> files and one folder level down are indexed as articles.</li>
-          <li>Direct subfolders appear as categories on the home page.</li>
-          <li>Optional <code>index.md</code> renders as the home or category intro page.</li>
-          <li>Optional root <code>style.css</code> overrides default Markdown styling.</li>
+          <li>Direct subfolders appear as categories on the index bar.</li>
+          <li>Optional frontmatter supports <code>title</code>, <code>author</code>, <code>updated</code>, <code>tags</code>, and <code>summary</code>.</li>
+          <li>Optional <code>index.md</code> and <code>style.css</code> customize the entry page and styling.</li>
         </ul>
       </section>
     </div>
@@ -193,14 +206,35 @@ function renderArticleRows(
           const sectionLabel = article.section
             ? sectionMap.get(article.section)?.label ?? article.section
             : null;
+
+          const metaParts: string[] = [];
+          if (showSectionBadge && sectionLabel) {
+            metaParts.push(`<span class="row-meta-item">${escapeHtml(sectionLabel)}</span>`);
+          }
+          if (article.author) {
+            metaParts.push(`<span class="row-meta-item">${escapeHtml(article.author)}</span>`);
+          }
+          if (article.updated) {
+            metaParts.push(
+              `<time class="article-date" datetime="${escapeHtml(article.updated)}">${escapeHtml(formatDisplayDate(article.updated))}</time>`,
+            );
+          }
+
+          const tagsHtml =
+            article.tags && article.tags.length > 0
+              ? `<span class="row-tags">${article.tags
+                  .map((t) => `<span class="row-tag">#${escapeHtml(t)}</span>`)
+                  .join('')}</span>`
+              : '';
+
           return `
             <li class="article-list-item">
               <a class="article-row" href="${escapeHtml(href)}" data-internal-nav="true">
-                <span class="article-row-title">${escapeHtml(article.title)}</span>
-                <span class="article-row-meta">
-                  ${showSectionBadge && sectionLabel ? `<span class="section-tag">${escapeHtml(sectionLabel)}</span>` : ''}
-                  ${article.date ? `<time class="article-date" datetime="${escapeHtml(article.date)}">${escapeHtml(article.date)}</time>` : ''}
+                <span class="article-row-main">
+                  <span class="article-row-title">${escapeHtml(article.title)}</span>
+                  ${tagsHtml}
                 </span>
+                ${metaParts.length > 0 ? `<span class="article-row-meta">${metaParts.join('')}</span>` : ''}
               </a>
             </li>
           `;
@@ -263,8 +297,18 @@ export function renderArticleListView(opts: {
   showSectionBadge: boolean;
   sectionMap: Map<string, SectionEntry>;
   introHtml?: string | null;
+  emptyMessage?: string;
 }): string {
-  const { title, description, articles, route, showSectionBadge, sectionMap, introHtml } = opts;
+  const {
+    title,
+    description,
+    articles,
+    route,
+    showSectionBadge,
+    sectionMap,
+    introHtml,
+    emptyMessage,
+  } = opts;
 
   const introBlock = introHtml
     ? `<div class="section-intro"><div class="md-prose">${introHtml}</div></div>`
@@ -277,9 +321,9 @@ export function renderArticleListView(opts: {
         ? ''
         : `
           <div class="state-box" role="status">
-            <h2 class="state-title">No Markdown articles found</h2>
+            <h2 class="state-title">No articles found</h2>
             <p class="state-message">
-              No <code>.md</code> files were discovered in this category.
+              ${escapeHtml(emptyMessage ?? 'No Markdown files were discovered here.')}
             </p>
           </div>
         `;
@@ -312,22 +356,54 @@ export function renderArticleView(opts: {
   const { rendered, article, route, prevArticle, nextArticle } = opts;
 
   const fm = rendered.frontmatter;
-  const showFmHeader =
-    (fm.title && fm.title !== rendered.firstHeading) || fm.date || fm.summary;
+  const hasFrontmatterHeader = Boolean(
+    fm.title || fm.author || fm.updated || (fm.tags && fm.tags.length > 0) || fm.summary,
+  );
 
-  const fmBlock = showFmHeader
-    ? `
-      <header class="article-frontmatter">
-        ${fm.title && fm.title !== rendered.firstHeading ? `<h1 class="article-frontmatter-title">${escapeHtml(fm.title)}</h1>` : ''}
-        ${
-          fm.date || article.date
-            ? `<div class="article-frontmatter-meta"><time datetime="${escapeHtml(fm.date ?? article.date ?? '')}">${escapeHtml(fm.date ?? article.date ?? '')}</time></div>`
-            : ''
-        }
-        ${fm.summary ? `<p class="article-frontmatter-summary">${escapeHtml(fm.summary)}</p>` : ''}
+  let headerBlock = '';
+  if (hasFrontmatterHeader) {
+    const displayTitle = fm.title || rendered.firstHeading || article.title;
+    const bylineBits: string[] = [];
+
+    if (fm.updated) {
+      bylineBits.push(
+        `<time datetime="${escapeHtml(fm.updated)}">${escapeHtml(formatDisplayDate(fm.updated))}</time>`,
+      );
+    }
+    if (fm.author) {
+      bylineBits.push(`<span class="byline-author">${escapeHtml(fm.author)}</span>`);
+    }
+
+    const bylineHtml =
+      bylineBits.length > 0
+        ? `<div class="article-byline">${bylineBits.join('<span class="byline-sep" aria-hidden="true">·</span>')}</div>`
+        : '';
+
+    const tagsHtml =
+      fm.tags && fm.tags.length > 0
+        ? `<div class="article-tags" aria-label="Tags">${fm.tags
+            .map((tag) => {
+              const href = buildRouteUrl({
+                repo: route.repo,
+                ref: route.ref,
+                tag,
+              });
+              return `<a class="tag-link" href="${escapeHtml(href)}" data-internal-nav="true">#${escapeHtml(tag)}</a>`;
+            })
+            .join('')}</div>`
+        : '';
+
+    const metaRow =
+      bylineHtml || tagsHtml ? `<div class="article-meta-row">${bylineHtml}${tagsHtml}</div>` : '';
+
+    headerBlock = `
+      <header class="article-header">
+        <h1 class="article-title">${escapeHtml(displayTitle)}</h1>
+        ${metaRow}
+        ${fm.summary ? `<p class="article-summary">${escapeHtml(fm.summary)}</p>` : ''}
       </header>
-    `
-    : '';
+    `;
+  }
 
   const pagerItems: string[] = [];
   if (prevArticle) {
@@ -366,7 +442,7 @@ export function renderArticleView(opts: {
 
   return `
     <div class="content-column">
-      ${fmBlock}
+      ${headerBlock}
       <article class="md-prose">${rendered.html}</article>
       ${pagerHtml}
     </div>
@@ -415,14 +491,22 @@ export function renderErrorState(error: RepoLoadError | Error): string {
   `;
 }
 
+const THEME_ICONS = {
+  sun: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
+  moon: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/></svg>`,
+};
+
+export function renderThemeToggle(theme: ThemeMode): string {
+  const icon = theme === 'dark' ? THEME_ICONS.sun : THEME_ICONS.moon;
+  const label = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+  return `<button type="button" class="theme-corner-btn" data-action="toggle-theme" aria-label="${label}" title="${label}">${icon}</button>`;
+}
+
 export function renderFooter(opts: {
-  theme: ThemeMode;
   repoIndex?: RepoIndex | null;
   sourceUrl?: string;
 }): string {
-  const { theme, repoIndex, sourceUrl } = opts;
-  const themeText = theme === 'dark' ? 'Light' : 'Dark';
-  const themeLabel = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+  const { repoIndex, sourceUrl } = opts;
 
   const ghLink = sourceUrl
     ? `<a class="footer-link" href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer" aria-label="View ${escapeHtml(repoIndex?.name ?? 'repository')} on GitHub">GitHub</a>`
@@ -431,7 +515,9 @@ export function renderFooter(opts: {
   return `
     <footer class="site-footer">
       ${ghLink}
-      <button type="button" class="footer-action" data-action="toggle-theme" aria-label="${themeLabel}">${themeText}</button>
+      <div class="footer-right">
+        <button type="button" class="footer-action footer-kbd" data-action="open-palette" aria-label="Open command palette">⌘K</button>
+      </div>
     </footer>
   `;
 }

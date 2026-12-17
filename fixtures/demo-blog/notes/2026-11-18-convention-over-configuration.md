@@ -1,6 +1,8 @@
 ---
 title: Convention Over Configuration
-date: 2026-11-18
+author: Seb
+updated: 2026-11-18
+tags: [design, markdown]
 summary: Let folder structure and filenames do the work instead of maintaining config files.
 ---
 

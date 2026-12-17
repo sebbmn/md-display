@@ -6,6 +6,7 @@ interface LocalManifestResponse {
   name: string;
   description?: string;
   files: string[];
+  fileShas?: Record<string, string>;
 }
 
 export interface LocalFixtureOption {
@@ -74,6 +75,7 @@ export class LocalSource implements RepoSource {
       name: manifest.name,
       displayName: manifest.name,
       description: manifest.description,
+      fileShas: manifest.fileShas,
     });
   }
 

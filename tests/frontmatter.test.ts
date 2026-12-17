@@ -2,14 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { parseFrontmatter } from '../src/content/frontmatter';
 
 describe('parseFrontmatter', () => {
-  it('parses standard YAML frontmatter fields and strips the block from body', () => {
+  it('parses title, author, updated/date, order, draft, summary, and tags', () => {
     const raw = `---
 title: "Hello: World"
-date: 2026-12-10
+author: Seb
+last_edited: 2026-12-10
 order: 3
 draft: false
 summary: 'A short intro'
-tags: [md, gfm]
+tags: [#md, gfm, MD]
 ---
 
 # Heading
@@ -17,15 +18,30 @@ tags: [md, gfm]
 Body text.`;
 
     const result = parseFrontmatter(raw);
-    expect(result.data).toEqual({
+    expect(result.data).toMatchObject({
       title: 'Hello: World',
-      date: '2026-12-10',
+      author: 'Seb',
+      updated: '2026-12-10',
       order: 3,
       draft: false,
       summary: 'A short intro',
       tags: ['md', 'gfm'],
     });
     expect(result.body.trimStart()).toBe('# Heading\n\nBody text.');
+  });
+
+  it('falls back to date when updated/last_edited is omitted and supports multiline YAML tags', () => {
+    const raw = `---
+date: 2026-11-01
+tags:
+  - design
+  - web
+---
+
+Body`;
+    const result = parseFrontmatter(raw);
+    expect(result.data.updated).toBe('2026-11-01');
+    expect(result.data.tags).toEqual(['design', 'web']);
   });
 
   it('leaves documents without frontmatter untouched', () => {

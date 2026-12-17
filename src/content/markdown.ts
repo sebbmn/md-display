@@ -11,12 +11,15 @@ export interface RenderMarkdownContext {
   repoIndex: RepoIndex;
   source: RepoSource;
   route: RouteState;
+  /** When true and frontmatter supplies header metadata, strip a leading H1 from body HTML so it renders once above the byline */
+  promoteTitleHeader?: boolean;
 }
 
 export interface RenderedMarkdown {
   html: string;
   frontmatter: FrontmatterData;
   firstHeading: string | null;
+  leadingH1Stripped: boolean;
 }
 
 const EXTERNAL_PROTOCOL_RE = /^(https?:|mailto:|tel:|data:|\/\/)/i;
@@ -327,7 +330,7 @@ export function renderMarkdown(rawMarkdown: string, ctx: RenderMarkdownContext):
 
   const rawHtml = marked.parse(body, { async: false }) as string;
 
-  const cleanHtml = DOMPurify.sanitize(rawHtml, {
+  let cleanHtml = DOMPurify.sanitize(rawHtml, {
     ADD_TAGS: ['input'],
     ADD_ATTR: [
       'id',
@@ -347,9 +350,27 @@ export function renderMarkdown(rawMarkdown: string, ctx: RenderMarkdownContext):
     ],
   });
 
+  const hasFrontmatterHeader = Boolean(
+    frontmatter.title ||
+      frontmatter.author ||
+      frontmatter.updated ||
+      (frontmatter.tags && frontmatter.tags.length > 0) ||
+      frontmatter.summary,
+  );
+
+  let leadingH1Stripped = false;
+  if (ctx.promoteTitleHeader && hasFrontmatterHeader) {
+    const leadingH1Re = /^\s*<h1\b[^>]*>[\s\S]*?<\/h1>\s*/i;
+    if (leadingH1Re.test(cleanHtml)) {
+      cleanHtml = cleanHtml.replace(leadingH1Re, '');
+      leadingH1Stripped = true;
+    }
+  }
+
   return {
     html: cleanHtml,
     frontmatter,
     firstHeading,
+    leadingH1Stripped,
   };
 }

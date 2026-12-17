@@ -56,7 +56,21 @@ describe('parseRoute and buildRouteUrl', () => {
       ref: 'main',
       section: 'notes',
       article: '2026-12-01-hello.md',
+      tag: null,
       hash: '#intro',
+    });
+  });
+
+  it('round-trips tag query param cleanly', () => {
+    const url = buildRouteUrl({ repo: 'octocat/blog', tag: 'design' }, '/');
+    expect(url).toBe('/?repo=octocat/blog&tag=design');
+    expect(parseRoute('?repo=octocat/blog&tag=design')).toEqual({
+      repo: 'octocat/blog',
+      ref: null,
+      section: null,
+      article: null,
+      tag: 'design',
+      hash: '',
     });
   });
 
@@ -66,6 +80,7 @@ describe('parseRoute and buildRouteUrl', () => {
       ref: 'v2',
       section: 'guides',
       article: null,
+      tag: null,
       hash: '',
     });
   });

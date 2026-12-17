@@ -1,3 +1,10 @@
+---
+title: Custom Styling with style.css
+author: Seb
+updated: 2026-12-08
+tags: [css, design]
+---
+
 # Custom Styling with `style.css`
 
 Place a `style.css` file at the root of your repository to override default typography, colors, or Markdown element rules.

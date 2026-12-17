@@ -56,6 +56,7 @@ describe('renderMarkdown', () => {
       ref: 'main',
       section: 'guides',
       article: '01-intro.md',
+      tag: null,
       hash: '',
     },
   };
@@ -119,5 +120,21 @@ See [Post](../notes/post.md#top), [README](../README.md), [Guides](./index.md), 
     const rendered = renderMarkdown(md, ctx);
     expect(rendered.html).not.toContain('<script');
     expect(rendered.html).not.toContain('onerror');
+  });
+
+  it('strips leading H1 when promoteTitleHeader is enabled with frontmatter', () => {
+    const md = `---
+title: My Article
+author: Seb
+updated: 2026-12-10
+---
+
+# My Article
+
+First paragraph.`;
+    const rendered = renderMarkdown(md, { ...ctx, promoteTitleHeader: true });
+    expect(rendered.leadingH1Stripped).toBe(true);
+    expect(rendered.html).not.toContain('<h1');
+    expect(rendered.html).toContain('First paragraph.');
   });
 });
