@@ -1,6 +1,8 @@
 ---
 title: Writing in GitHub Flavored Markdown
-date: 2026-12-10
+author: Seb
+updated: 2026-12-10
+tags: [gfm, markdown]
 summary: A tour of tables, task lists, syntax-highlighted code blocks, alerts, and relative links.
 ---
 
