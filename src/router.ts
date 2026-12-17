@@ -97,6 +97,7 @@ export function parseRoute(search: string, hash = ''): RouteState {
   const rawRef = params.get('ref')?.trim() || null;
   const rawSection = params.get('section')?.trim() || null;
   const rawArticle = params.get('article')?.trim() || null;
+  const rawTag = params.get('tag')?.trim() || null;
 
   let repo: string | null = rawRepo;
   let ref: string | null = rawRef;
@@ -116,6 +117,7 @@ export function parseRoute(search: string, hash = ''): RouteState {
     ref,
     section: rawSection,
     article: rawArticle,
+    tag: rawTag,
     hash: hash ? (hash.startsWith('#') ? hash : `#${hash}`) : '',
   };
 }
@@ -135,6 +137,9 @@ export function buildRouteUrl(route: Partial<RouteState>, basePath = ''): string
   }
   if (route.section) {
     pairs.push(`section=${encodeURIComponent(route.section)}`);
+  }
+  if (route.tag) {
+    pairs.push(`tag=${encodeURIComponent(route.tag)}`);
   }
   if (route.article) {
     pairs.push(`article=${encodeURIComponent(route.article)}`);

@@ -25,6 +25,7 @@ interface GitHubRepoResponse {
 interface GitHubTreeItem {
   path: string;
   type: 'blob' | 'tree' | string;
+  sha?: string;
 }
 
 interface GitHubTreeResponse {
@@ -36,6 +37,7 @@ interface GitHubContentItem {
   path: string;
   name: string;
   type: 'file' | 'dir' | string;
+  sha?: string;
 }
 
 export function getGitHubToken(): string | null {
@@ -173,7 +175,9 @@ export class GitHubSource implements RepoSource {
     return (await response.json()) as T;
   }
 
-  private async loadShallowPathsViaContents(branch: string): Promise<string[]> {
+  private async loadShallowPathsViaContents(
+    branch: string,
+  ): Promise<{ paths: string[]; fileShas: Record<string, string> }> {
     const { owner, repo } = this.target;
     const rootUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents?ref=${encodeURIComponent(branch)}`;
     const rootItems = await this.fetchApiJson<GitHubContentItem[]>(
@@ -182,12 +186,14 @@ export class GitHubSource implements RepoSource {
     );
 
     const paths: string[] = [];
+    const fileShas: Record<string, string> = {};
     const dirs: string[] = [];
 
     for (const item of rootItems) {
       if (item.name.startsWith('.') || item.name === 'node_modules') continue;
       if (item.type === 'file') {
         paths.push(item.path);
+        if (item.sha) fileShas[item.path] = item.sha;
       } else if (item.type === 'dir') {
         dirs.push(item.path);
       }
@@ -206,11 +212,12 @@ export class GitHubSource implements RepoSource {
       for (const item of result.value) {
         if (item.type === 'file') {
           paths.push(item.path);
+          if (item.sha) fileShas[item.path] = item.sha;
         }
       }
     }
 
-    return paths;
+    return { paths, fileShas };
   }
 
   async loadIndex(options: { bypassCache?: boolean } = {}): Promise<RepoIndex> {
@@ -249,12 +256,19 @@ export class GitHubSource implements RepoSource {
     );
 
     let filePaths: string[];
+    const fileShas: Record<string, string> = {};
     if (treeData.truncated) {
-      filePaths = await this.loadShallowPathsViaContents(branch);
+      const shallow = await this.loadShallowPathsViaContents(branch);
+      filePaths = shallow.paths;
+      Object.assign(fileShas, shallow.fileShas);
     } else {
-      filePaths = treeData.tree
-        .filter((item) => item.type === 'blob')
-        .map((item) => item.path);
+      filePaths = [];
+      for (const item of treeData.tree) {
+        if (item.type === 'blob') {
+          filePaths.push(item.path);
+          if (item.sha) fileShas[item.path] = item.sha;
+        }
+      }
     }
 
     const index = buildRepoIndex(filePaths, {
@@ -262,6 +276,7 @@ export class GitHubSource implements RepoSource {
       displayName: repo,
       description,
       branch,
+      fileShas,
     });
 
     const serializable: SerializedRepoIndex = {

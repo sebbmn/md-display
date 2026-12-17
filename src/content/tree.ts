@@ -80,12 +80,15 @@ export function parseSectionMeta(folderName: string): {
 }
 
 export function compareArticles(a: ArticleEntry, b: ArticleEntry): number {
+  const dateA = a.updated ?? a.sortDate;
+  const dateB = b.updated ?? b.sortDate;
+
   // 1. Date descending (most recent first)
-  if (a.date && b.date && a.date !== b.date) {
-    return b.date.localeCompare(a.date);
+  if (dateA && dateB && dateA !== dateB) {
+    return dateB.localeCompare(dateA);
   }
-  if (a.date && !b.date) return -1;
-  if (!a.date && b.date) return 1;
+  if (dateA && !dateB) return -1;
+  if (!dateA && dateB) return 1;
 
   // 2. Explicit numeric order ascending (e.g. 01-, 02-)
   if (a.order !== undefined && b.order !== undefined && a.order !== b.order) {
@@ -98,6 +101,14 @@ export function compareArticles(a: ArticleEntry, b: ArticleEntry): number {
   const titleCmp = a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
   if (titleCmp !== 0) return titleCmp;
   return a.filename.localeCompare(b.filename);
+}
+
+export function sortRepoIndexArticles(index: RepoIndex): void {
+  index.rootArticles.sort(compareArticles);
+  for (const section of index.sections) {
+    section.articles.sort(compareArticles);
+  }
+  index.allArticles.sort(compareArticles);
 }
 
 function compareSections(a: SectionEntry, b: SectionEntry): number {
@@ -122,6 +133,7 @@ export interface BuildRepoIndexMeta {
   displayName?: string;
   description?: string;
   branch?: string;
+  fileShas?: Record<string, string>;
 }
 
 /**
@@ -132,6 +144,7 @@ export interface BuildRepoIndexMeta {
  * - Optional root `style.css` overrides default markdown rendering.
  * - Optional `<section>/index.md` serves as that section's intro.
  * - `README.md` is treated as a regular article.
+ * - Display metadata (`author`, `updated`, `tags`) comes exclusively from frontmatter.
  */
 export function buildRepoIndex(paths: string[], meta: BuildRepoIndexMeta): RepoIndex {
   let rootIndexPath: string | null = null;
@@ -139,6 +152,7 @@ export function buildRepoIndex(paths: string[], meta: BuildRepoIndexMeta): RepoI
   const rootArticles: ArticleEntry[] = [];
   const sectionMap = new Map<string, SectionEntry>();
   const allMarkdownPaths = new Set<string>();
+  const fileShas = meta.fileShas ?? {};
 
   for (const rawPath of paths) {
     const normalizedPath = rawPath.replace(/^\/+/, '');
@@ -173,7 +187,10 @@ export function buildRepoIndex(paths: string[], meta: BuildRepoIndexMeta): RepoI
         path: normalizedPath,
         section: null,
         filename,
-        ...parsed,
+        title: parsed.title,
+        ...(fileShas[normalizedPath] ? { sha: fileShas[normalizedPath] } : {}),
+        ...(parsed.date ? { sortDate: parsed.date } : {}),
+        ...(parsed.order !== undefined ? { order: parsed.order } : {}),
       });
       continue;
     }
@@ -210,25 +227,20 @@ export function buildRepoIndex(paths: string[], meta: BuildRepoIndexMeta): RepoI
         path: normalizedPath,
         section: folder,
         filename,
-        ...parsed,
+        title: parsed.title,
+        ...(fileShas[normalizedPath] ? { sha: fileShas[normalizedPath] } : {}),
+        ...(parsed.date ? { sortDate: parsed.date } : {}),
+        ...(parsed.order !== undefined ? { order: parsed.order } : {}),
       });
     }
     // Depth 2+ ignored intentionally
   }
 
-  rootArticles.sort(compareArticles);
-
   const sections = Array.from(sectionMap.values()).sort(compareSections);
-  for (const section of sections) {
-    section.articles.sort(compareArticles);
-  }
 
-  const allArticles = [
-    ...rootArticles,
-    ...sections.flatMap((section) => section.articles),
-  ].sort(compareArticles);
+  const allArticles = [...rootArticles, ...sections.flatMap((section) => section.articles)];
 
-  return {
+  const index: RepoIndex = {
     name: meta.name,
     displayName: meta.displayName ?? meta.name,
     ...(meta.description ? { description: meta.description } : {}),
@@ -240,4 +252,7 @@ export function buildRepoIndex(paths: string[], meta: BuildRepoIndexMeta): RepoI
     allArticles,
     allMarkdownPaths,
   };
+
+  sortRepoIndexArticles(index);
+  return index;
 }

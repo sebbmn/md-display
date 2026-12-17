@@ -118,6 +118,15 @@ function createLocalFixturesMiddleware(projectRoot: string) {
 
     if (fileRel === 'manifest.json') {
       const files = walkFiles(resolved.dir);
+      const fileShas: Record<string, string> = {};
+      for (const rel of files) {
+        try {
+          const st = fs.statSync(path.join(resolved.dir, rel));
+          fileShas[rel] = `local:${resolved.name}:${rel}:${Math.floor(st.mtimeMs)}:${st.size}`;
+        } catch {
+          // ignore
+        }
+      }
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
       res.setHeader('Cache-Control', 'no-store');
       res.end(
@@ -125,6 +134,7 @@ function createLocalFixturesMiddleware(projectRoot: string) {
           name: resolved.name,
           description: `Local directory: ${resolved.name}`,
           files,
+          fileShas,
         }),
       );
       return;

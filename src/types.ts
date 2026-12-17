@@ -17,14 +17,18 @@ export interface RouteState {
   ref: string | null;
   section: string | null;
   article: string | null;
+  tag: string | null;
   hash: string;
 }
 
 export interface FrontmatterData {
   title?: string;
+  author?: string;
+  updated?: string;
   date?: string;
   order?: number;
   summary?: string;
+  tags?: string[];
   draft?: boolean;
   [key: string]: unknown;
 }
@@ -39,10 +43,16 @@ export interface ArticleEntry {
   section: string | null;
   filename: string;
   title: string;
-  date?: string;
-  order?: number;
+  sha?: string;
+  /** Frontmatter-only display fields (omitted when absent in frontmatter) */
+  author?: string;
+  updated?: string;
+  tags?: string[];
   summary?: string;
   draft?: boolean;
+  /** Internal sort helpers derived from filename or frontmatter */
+  sortDate?: string;
+  order?: number;
 }
 
 export interface SectionEntry {
