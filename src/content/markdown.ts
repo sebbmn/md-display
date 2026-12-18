@@ -246,7 +246,9 @@ export function renderMarkdown(rawMarkdown: string, ctx: RenderMarkdownContext):
     renderer: {
       heading({ tokens, depth }: Tokens.Heading): string {
         const innerHtml = this.parser.parseInline(tokens);
-        const plainText = decodeBasicEntities(innerHtml.replace(/<[^>]+>/g, '').trim());
+        const plainText = decodeBasicEntities(
+          DOMPurify.sanitize(innerHtml, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] }).trim(),
+        );
         if (depth === 1 && firstHeading === null && plainText) {
           firstHeading = plainText;
         }
