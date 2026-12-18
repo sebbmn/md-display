@@ -1,7 +1,9 @@
 ---
 title: Writing in GitHub Flavored Markdown
 author: Seb
+author_url: https://github.com/sebbmn
 updated: 2026-12-10
+image: ../assets/cover-gfm.svg
 tags: [gfm, markdown]
 summary: A tour of tables, task lists, syntax-highlighted code blocks, alerts, and relative links.
 ---

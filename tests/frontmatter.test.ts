@@ -33,6 +33,8 @@ Body text.`;
   it('falls back to date when updated/last_edited is omitted and supports multiline YAML tags', () => {
     const raw = `---
 date: 2026-11-01
+cover: ../assets/hero.png
+author_url: https://github.com/sebbmn
 tags:
   - design
   - web
@@ -41,6 +43,8 @@ tags:
 Body`;
     const result = parseFrontmatter(raw);
     expect(result.data.updated).toBe('2026-11-01');
+    expect(result.data.image).toBe('../assets/hero.png');
+    expect(result.data.authorUrl).toBe('https://github.com/sebbmn');
     expect(result.data.tags).toEqual(['design', 'web']);
   });
 
