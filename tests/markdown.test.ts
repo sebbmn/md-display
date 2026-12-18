@@ -136,5 +136,14 @@ First paragraph.`;
     expect(rendered.leadingH1Stripped).toBe(true);
     expect(rendered.html).not.toContain('<h1');
     expect(rendered.html).toContain('First paragraph.');
+    expect(rendered.rawMarkdown).toBe(md);
+    expect(rendered.headings).toEqual([{ id: 'my-article', text: 'My Article', depth: 1 }]);
+  });
+
+  it('decodes HTML entities in extracted heading text and slugs', () => {
+    const rendered = renderMarkdown('## Task Lists & Strikethrough', ctx);
+    expect(rendered.headings).toEqual([
+      { id: 'task-lists-strikethrough', text: 'Task Lists & Strikethrough', depth: 2 },
+    ]);
   });
 });

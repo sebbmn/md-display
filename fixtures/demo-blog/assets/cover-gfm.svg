@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 295" fill="none">
+  <defs>
+    <linearGradient id="gfm-bg" x1="0" y1="0" x2="800" y2="295" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f1efe9"/>
+      <stop offset="100%" stop-color="#e3dfd5"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="295" fill="url(#gfm-bg)"/>
+  <g stroke="#cbc5b8" stroke-width="1">
+    <line x1="0" y1="74" x2="800" y2="74"/>
+    <line x1="0" y1="148" x2="800" y2="148"/>
+    <line x1="0" y1="222" x2="800" y2="222"/>
+    <line x1="200" y1="0" x2="200" y2="295"/>
+    <line x1="400" y1="0" x2="400" y2="295"/>
+    <line x1="600" y1="0" x2="600" y2="295"/>
+  </g>
+  <rect x="268" y="68" width="264" height="159" rx="10" fill="#fcfcfb" stroke="#b9b2a4" stroke-width="1.2"/>
+  <text x="296" y="106" font-family="Georgia, serif" font-size="22" fill="#1d1c1a"># Markdown</text>
+  <rect x="296" y="126" width="176" height="6" rx="3" fill="#d8d3c8"/>
+  <rect x="296" y="142" width="140" height="6" rx="3" fill="#d8d3c8"/>
+  <rect x="296" y="168" width="12" height="12" rx="2.5" stroke="#7c3f2c" stroke-width="1.5"/>
+  <path d="M299 174l2.2 2.2L305 171" stroke="#7c3f2c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="318" y="171" width="108" height="6" rx="3" fill="#bfb9ac"/>
+  <rect x="296" y="190" width="12" height="12" rx="2.5" stroke="#a69f91" stroke-width="1.5"/>
+  <rect x="318" y="193" width="84" height="6" rx="3" fill="#d8d3c8"/>
+</svg>

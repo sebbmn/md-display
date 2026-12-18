@@ -9,7 +9,9 @@ const CONCURRENCY = ENRICH_CONCURRENCY;
 export interface CachedFrontmatterMeta {
   title?: string;
   author?: string;
+  authorUrl?: string;
   updated?: string;
+  image?: string;
   tags?: string[];
   summary?: string;
   order?: number;
@@ -38,7 +40,9 @@ export function extractFrontmatterMeta(fm: FrontmatterData): CachedFrontmatterMe
   const meta: CachedFrontmatterMeta = {};
   if (fm.title) meta.title = fm.title;
   if (fm.author) meta.author = fm.author;
+  if (fm.authorUrl) meta.authorUrl = fm.authorUrl;
   if (fm.updated) meta.updated = fm.updated;
+  if (fm.image) meta.image = fm.image;
   if (fm.tags && fm.tags.length > 0) meta.tags = fm.tags;
   if (fm.summary) meta.summary = fm.summary;
   if (fm.order !== undefined) meta.order = fm.order;
@@ -57,8 +61,16 @@ export function applyFrontmatterMeta(entry: ArticleEntry, meta: CachedFrontmatte
     entry.author = meta.author;
     changed = true;
   }
+  if (meta.authorUrl !== entry.authorUrl) {
+    entry.authorUrl = meta.authorUrl;
+    changed = true;
+  }
   if (meta.updated !== entry.updated) {
     entry.updated = meta.updated;
+    changed = true;
+  }
+  if (meta.image !== entry.image) {
+    entry.image = meta.image;
     changed = true;
   }
   if (JSON.stringify(meta.tags ?? []) !== JSON.stringify(entry.tags ?? [])) {

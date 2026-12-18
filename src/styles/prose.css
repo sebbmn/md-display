@@ -24,7 +24,7 @@
   letter-spacing: -0.022em;
   color: var(--fg);
   margin: 0 0 1.25rem;
-  scroll-margin-top: 2rem;
+  scroll-margin-top: 5.5rem;
 }
 
 .md-prose h2,
@@ -38,7 +38,7 @@
   letter-spacing: -0.015em;
   color: var(--fg);
   margin: 2.35rem 0 0.75rem;
-  scroll-margin-top: 2rem;
+  scroll-margin-top: 5.5rem;
 }
 
 .md-prose h2 {

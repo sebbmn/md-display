@@ -2,7 +2,7 @@ export const STORAGE_KEYS = {
   theme: 'md-display:theme',
   githubToken: 'md-display:gh-token',
   repoCachePrefix: 'md-display:cache:v1:',
-  metadataCachePrefix: 'md-display:meta:v1:',
+  metadataCachePrefix: 'md-display:meta:v2:',
 } as const;
 
 export const NAVIGATE_EVENT = 'md-display:navigate';

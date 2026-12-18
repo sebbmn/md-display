@@ -122,6 +122,20 @@ export function parseFrontmatter(raw: string): FrontmatterResult {
   if (data.author !== undefined && data.author !== null) {
     data.author = String(data.author).trim() || undefined;
   }
+
+  const rawAuthorUrl = data.authorUrl ?? data.author_url;
+  if (rawAuthorUrl !== undefined && rawAuthorUrl !== null) {
+    const cleaned = String(rawAuthorUrl).trim();
+    if (/^https?:\/\//i.test(cleaned)) {
+      data.authorUrl = cleaned;
+    }
+  }
+
+  const rawImage = data.image ?? data.cover;
+  if (rawImage !== undefined && rawImage !== null) {
+    data.image = String(rawImage).trim() || undefined;
+  }
+
   if (data.date !== undefined && data.date !== null) {
     data.date = String(data.date).trim() || undefined;
   }

@@ -24,8 +24,10 @@ export interface RouteState {
 export interface FrontmatterData {
   title?: string;
   author?: string;
+  authorUrl?: string;
   updated?: string;
   date?: string;
+  image?: string;
   order?: number;
   summary?: string;
   tags?: string[];
@@ -38,6 +40,12 @@ export interface FrontmatterResult {
   body: string;
 }
 
+export interface HeadingItem {
+  id: string;
+  text: string;
+  depth: number;
+}
+
 export interface ArticleEntry {
   path: string;
   section: string | null;
@@ -46,7 +54,9 @@ export interface ArticleEntry {
   sha?: string;
   /** Frontmatter-only display fields (omitted when absent in frontmatter) */
   author?: string;
+  authorUrl?: string;
   updated?: string;
+  image?: string;
   tags?: string[];
   summary?: string;
   draft?: boolean;

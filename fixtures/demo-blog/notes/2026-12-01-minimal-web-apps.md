@@ -2,6 +2,7 @@
 title: Why Minimal Web Apps Age Well
 author: Seb
 updated: 2026-12-01
+image: ../assets/cover-minimal.svg
 tags: [design, web]
 summary: Fewer moving parts, standard URLs, and plain text files outlast most publishing platforms.
 ---

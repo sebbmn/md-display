@@ -8,13 +8,15 @@ import { listLocalFixtures, type LocalFixtureOption } from './sources/local';
 import { createRepoSource, parseRepoTarget, RepoLoadError } from './sources/source';
 import type { ArticleEntry, RepoIndex, RepoSource, RouteState, SectionEntry } from './types';
 import { renderArticleView } from './ui/article';
-import { renderHeader, renderThemeToggle } from './ui/header';
+import { renderHeader } from './ui/header';
 import { renderHomeView } from './ui/home';
 import { renderLanding } from './ui/landing';
 import { renderArticleListView } from './ui/list';
 import { CommandPalette, type PaletteAction } from './ui/palette';
-import { renderErrorState, renderFooter, renderLoadingSkeleton } from './ui/states';
+import { renderLeftSidebar, renderMobileDrawer, shouldShowSidebar } from './ui/sidebar';
+import { renderErrorState, renderLoadingSkeleton } from './ui/states';
 import { getTheme, toggleTheme } from './ui/theme';
+import { attachTocSelection } from './ui/toc';
 
 interface LoadedRepoContext {
   cacheKey: string;
@@ -31,6 +33,16 @@ export class BlogViewerApp {
   private localFixtures: LocalFixtureOption[] | null = null;
   private loadVersion = 0;
   private hasRenderedOnce = false;
+  private drawerOpen = false;
+  private currentRawMarkdown: string | null = null;
+  private cleanupTocSpy: (() => void) | null = null;
+  private lastShellState: {
+    route: RouteState;
+    repoIndex?: RepoIndex | null;
+    sourceUrl?: string;
+    bodyHtml: string;
+  } | null = null;
+  private lastRouteKey = '';
 
   constructor(rootEl: HTMLElement) {
     this.rootEl = rootEl;
@@ -46,24 +58,60 @@ export class BlogViewerApp {
     void this.renderCurrentRoute();
   }
 
+  private setDrawerOpen(open: boolean): void {
+    if (this.drawerOpen === open) return;
+    this.drawerOpen = open;
+    document.body.style.overflow = open ? 'hidden' : '';
+    if (this.lastShellState) {
+      this.renderShell({ ...this.lastShellState, animate: false });
+      this.mountTocSpy();
+    }
+  }
+
+  private mountTocSpy(): void {
+    this.cleanupTocSpy?.();
+    this.cleanupTocSpy = attachTocSelection(this.rootEl);
+  }
+
   private handlePaletteAction(action: PaletteAction): void {
     if (action.type === 'toggle-theme') {
       toggleTheme();
-      void this.renderCurrentRoute({ skipScroll: true, animate: false });
+      if (this.lastShellState) {
+        this.renderShell({ ...this.lastShellState, animate: false });
+        this.mountTocSpy();
+      } else {
+        void this.renderCurrentRoute({ skipScroll: true, animate: false });
+      }
       return;
     }
     if (action.type === 'navigate') {
+      this.setDrawerOpen(false);
       navigateTo(action.route);
     }
   }
 
   private bindGlobalEvents(): void {
     window.addEventListener('popstate', () => {
+      const nextKey = `${window.location.pathname}${window.location.search}`;
+      if (nextKey === this.lastRouteKey && this.hasRenderedOnce) {
+        return;
+      }
+      this.drawerOpen = false;
+      document.body.style.overflow = '';
       void this.renderCurrentRoute({ animate: true });
     });
 
     window.addEventListener(NAVIGATE_EVENT, () => {
+      this.drawerOpen = false;
+      document.body.style.overflow = '';
       void this.renderCurrentRoute({ animate: true });
+    });
+
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && this.drawerOpen) {
+        event.preventDefault();
+        this.setDrawerOpen(false);
+      }
     });
 
     this.rootEl.addEventListener('click', (event) => {
@@ -87,12 +135,41 @@ export class BlogViewerApp {
       if (actionBtn) {
         const action = actionBtn.dataset.action;
         if (action === 'open-palette') {
+          this.setDrawerOpen(false);
           this.palette.open();
+          return;
+        }
+        if (action === 'drawer-search') {
+          this.setDrawerOpen(false);
+          this.palette.open();
+          return;
+        }
+        if (action === 'toggle-drawer') {
+          this.setDrawerOpen(!this.drawerOpen);
           return;
         }
         if (action === 'toggle-theme') {
           toggleTheme();
-          void this.renderCurrentRoute({ skipScroll: true, animate: false });
+          if (this.lastShellState) {
+            this.renderShell({ ...this.lastShellState, animate: false });
+            this.mountTocSpy();
+          } else {
+            void this.renderCurrentRoute({ skipScroll: true, animate: false });
+          }
+          return;
+        }
+        if (action === 'copy-page') {
+          const text = this.currentRawMarkdown ?? '';
+          if (!text) return;
+          void navigator.clipboard?.writeText(text).then(() => {
+            const label = actionBtn.querySelector('span');
+            if (label) {
+              label.textContent = 'Copied';
+              window.setTimeout(() => {
+                label.textContent = 'Copy Page';
+              }, 1600);
+            }
+          });
           return;
         }
         if (action === 'retry') {
@@ -120,6 +197,8 @@ export class BlogViewerApp {
         const href = link.getAttribute('href');
         if (!href) return;
         event.preventDefault();
+        this.drawerOpen = false;
+        document.body.style.overflow = '';
         const url = new URL(href, window.location.href);
         window.history.pushState(null, '', `${url.pathname}${url.search}${url.hash}`);
         void this.renderCurrentRoute({ animate: true });
@@ -166,25 +245,39 @@ export class BlogViewerApp {
     bodyHtml: string;
     animate?: boolean;
   }): void {
+    this.lastShellState = {
+      route: opts.route,
+      repoIndex: opts.repoIndex,
+      sourceUrl: opts.sourceUrl,
+      bodyHtml: opts.bodyHtml,
+    };
+
+    const hasSidebar = shouldShowSidebar(opts.repoIndex, opts.route);
+
     const headerHtml = renderHeader({
       route: opts.route,
       repoIndex: opts.repoIndex,
+      theme: getTheme(),
+      sourceUrl: opts.sourceUrl,
+      drawerOpen: this.drawerOpen,
+      hasSidebar,
     });
 
-    const themeToggleHtml = renderThemeToggle(getTheme());
-
-    const footerHtml = renderFooter({
-      repoIndex: opts.repoIndex ?? null,
+    const sidebarHtml = renderLeftSidebar(opts.repoIndex, opts.route);
+    const drawerHtml = renderMobileDrawer({
+      repoIndex: opts.repoIndex,
+      route: opts.route,
+      open: this.drawerOpen,
       sourceUrl: opts.sourceUrl,
     });
 
     const nextHtml = `
-      <div class="md-viewer-root">
+      <div class="md-viewer-root${hasSidebar ? ' has-left-sidebar' : ''}">
         <a class="skip-link" href="#main-content">Skip to content</a>
-        ${themeToggleHtml}
         ${headerHtml}
-        <main id="main-content" class="main-container">${opts.bodyHtml}</main>
-        ${footerHtml}
+        ${drawerHtml}
+        ${sidebarHtml}
+        <main id="main-content" class="app-main">${opts.bodyHtml}</main>
       </div>
     `;
 
@@ -193,17 +286,21 @@ export class BlogViewerApp {
       document as Document & { startViewTransition?: (cb: () => void) => unknown }
     ).startViewTransition;
 
+    const commit = () => {
+      this.rootEl.innerHTML = nextHtml;
+      this.lastRouteKey = `${window.location.pathname}${window.location.search}`;
+      this.mountTocSpy();
+    };
+
     if (
       opts.animate &&
       this.hasRenderedOnce &&
       !reduceMotion &&
       typeof startViewTransition === 'function'
     ) {
-      startViewTransition.call(document, () => {
-        this.rootEl.innerHTML = nextHtml;
-      });
+      startViewTransition.call(document, commit);
     } else {
-      this.rootEl.innerHTML = nextHtml;
+      commit();
     }
 
     this.hasRenderedOnce = true;
@@ -211,6 +308,9 @@ export class BlogViewerApp {
 
   private async renderLandingPage(initialValue = '', errorMessage = ''): Promise<void> {
     clearRepoStyle();
+    this.cleanupTocSpy?.();
+    this.cleanupTocSpy = null;
+    this.currentRawMarkdown = null;
     this.loadedRepo = null;
     document.title = DEFAULT_PAGE_TITLE;
 
@@ -289,10 +389,7 @@ export class BlogViewerApp {
       if (!changed || this.loadedRepo !== repoCtx || this.loadVersion !== expectedVersion) {
         return;
       }
-      const currentRoute = parseRoute(window.location.search, window.location.hash);
-      if (!currentRoute.article) {
-        void this.renderCurrentRoute({ skipScroll: true, animate: false });
-      }
+      void this.renderCurrentRoute({ skipScroll: true, animate: false });
     });
   }
 
@@ -322,6 +419,8 @@ export class BlogViewerApp {
 
     const needsSkeleton = !this.loadedRepo || Boolean(options.bypassCache);
     if (needsSkeleton) {
+      this.cleanupTocSpy?.();
+      this.cleanupTocSpy = null;
       this.renderShell({
         route,
         repoIndex: this.loadedRepo?.index ?? null,
@@ -354,24 +453,28 @@ export class BlogViewerApp {
         return;
       }
 
+      this.currentRawMarkdown = null;
+      this.cleanupTocSpy?.();
+      this.cleanupTocSpy = null;
+
       if (route.tag) {
         const targetTag = route.tag.toLowerCase();
         const matching = index.allArticles.filter((article) =>
           article.tags?.some((t) => t.toLowerCase() === targetTag),
         );
 
-        document.title = `#${route.tag} — ${index.displayName}`;
+        document.title = `${route.tag} — ${index.displayName}`;
         this.renderShell({
           route,
           repoIndex: index,
           sourceUrl: source.getSourceUrl?.(),
           bodyHtml: renderArticleListView({
-            title: `#${route.tag}`,
+            title: route.tag,
             articles: matching,
             route,
-            showSectionBadge: index.sections.length > 0,
+            source,
             sectionMap,
-            emptyMessage: `No articles tagged #${route.tag} were found.`,
+            emptyMessage: `No articles tagged "${route.tag}" were found.`,
           }),
           animate: options.animate,
         });
@@ -385,16 +488,16 @@ export class BlogViewerApp {
       }
 
       if (route.section === ALL_SECTION_KEY) {
-        document.title = `All Articles — ${index.displayName}`;
+        document.title = `All posts — ${index.displayName}`;
         this.renderShell({
           route,
           repoIndex: index,
           sourceUrl: source.getSourceUrl?.(),
           bodyHtml: renderArticleListView({
-            title: 'All Articles',
+            title: 'All posts',
             articles: index.allArticles,
             route,
-            showSectionBadge: index.sections.length > 0,
+            source,
             sectionMap,
           }),
           animate: options.animate,
@@ -408,10 +511,13 @@ export class BlogViewerApp {
         return;
       }
 
-      await this.renderHomeRoute(route, repoCtx, sectionMap, currentVersion, options);
+      await this.renderHomeRoute(route, repoCtx, currentVersion, options);
     } catch (err) {
       if (currentVersion !== this.loadVersion) return;
       clearRepoStyle();
+      this.cleanupTocSpy?.();
+      this.cleanupTocSpy = null;
+      this.currentRawMarkdown = null;
       const error = err instanceof Error ? err : new Error(String(err));
       document.title = 'Error';
       this.renderShell({
@@ -466,6 +572,8 @@ export class BlogViewerApp {
       promoteTitleHeader: true,
     });
 
+    this.currentRawMarkdown = rendered.rawMarkdown;
+
     const pageTitle = rendered.frontmatter.title || rendered.firstHeading || articleEntry.title;
     document.title = `${pageTitle} — ${index.displayName}`;
 
@@ -480,6 +588,8 @@ export class BlogViewerApp {
       bodyHtml: renderArticleView({
         rendered,
         article: articleEntry,
+        section: activeSection,
+        source,
         route,
         prevArticle,
         nextArticle,
@@ -530,7 +640,7 @@ export class BlogViewerApp {
         title: section.label,
         articles: section.articles,
         route,
-        showSectionBadge: false,
+        source,
         sectionMap,
         introHtml,
       }),
@@ -543,7 +653,6 @@ export class BlogViewerApp {
   private async renderHomeRoute(
     route: RouteState,
     repoCtx: LoadedRepoContext,
-    sectionMap: Map<string, SectionEntry>,
     currentVersion: number,
     options: { bypassCache?: boolean; skipScroll?: boolean; animate?: boolean },
   ): Promise<void> {
@@ -572,7 +681,7 @@ export class BlogViewerApp {
       bodyHtml: renderHomeView({
         repoIndex: index,
         route,
-        sectionMap,
+        source,
         renderedIndex,
       }),
       animate: options.animate,
