@@ -2,7 +2,7 @@ import DOMPurify from 'dompurify';
 import hljs from 'highlight.js/lib/common';
 import { Marked, type Tokens } from 'marked';
 import { buildRouteUrl } from '../router';
-import type { FrontmatterData, RepoIndex, RepoSource, RouteState } from '../types';
+import type { FrontmatterData, HeadingItem, RepoIndex, RepoSource, RouteState } from '../types';
 import { escapeHtml } from '../ui/format';
 import { parseFrontmatter } from './frontmatter';
 import { isMarkdownFile } from './tree';
@@ -18,8 +18,10 @@ export interface RenderMarkdownContext {
 
 export interface RenderedMarkdown {
   html: string;
+  rawMarkdown: string;
   frontmatter: FrontmatterData;
   firstHeading: string | null;
+  headings: HeadingItem[];
   leadingH1Stripped: boolean;
 }
 
@@ -34,6 +36,15 @@ const ALERT_LABELS: Record<string, string> = {
   warning: 'Warning',
   caution: 'Caution',
 };
+
+function decodeBasicEntities(text: string): string {
+  return text
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'");
+}
 
 function slugifyHeading(text: string, used: Map<string, number>): string {
   const plain = text
@@ -206,9 +217,24 @@ function resolveLinkTarget(
   };
 }
 
+export function resolveMediaUrl(
+  rawHref: string | undefined,
+  currentFilePath: string,
+  source: RepoSource,
+): string | null {
+  const trimmed = (rawHref ?? '').trim();
+  if (!trimmed) return null;
+  if (/^javascript:/i.test(trimmed) || /^vbscript:/i.test(trimmed)) return null;
+  if (EXTERNAL_PROTOCOL_RE.test(trimmed)) return trimmed;
+  const resolvedPath = resolveRelativeRepoPath(currentFilePath, trimmed);
+  if (!resolvedPath) return null;
+  return source.resolveAssetUrl(resolvedPath);
+}
+
 export function renderMarkdown(rawMarkdown: string, ctx: RenderMarkdownContext): RenderedMarkdown {
   const { data: frontmatter, body } = parseFrontmatter(rawMarkdown);
   const usedHeadingIds = new Map<string, number>();
+  const headings: HeadingItem[] = [];
   let firstHeading: string | null = null;
 
   const marked = new Marked({
@@ -220,11 +246,14 @@ export function renderMarkdown(rawMarkdown: string, ctx: RenderMarkdownContext):
     renderer: {
       heading({ tokens, depth }: Tokens.Heading): string {
         const innerHtml = this.parser.parseInline(tokens);
-        const plainText = innerHtml.replace(/<[^>]+>/g, '').trim();
+        const plainText = decodeBasicEntities(innerHtml.replace(/<[^>]+>/g, '').trim());
         if (depth === 1 && firstHeading === null && plainText) {
           firstHeading = plainText;
         }
         const id = slugifyHeading(plainText, usedHeadingIds);
+        if (plainText) {
+          headings.push({ id, text: plainText, depth });
+        }
         return `<h${depth} id="${escapeHtml(id)}">${innerHtml}<a class="md-heading-anchor" href="#${escapeHtml(id)}" aria-label="Link to ${escapeHtml(plainText)}">#</a></h${depth}>\n`;
       },
 
@@ -347,6 +376,7 @@ export function renderMarkdown(rawMarkdown: string, ctx: RenderMarkdownContext):
     frontmatter.title ||
       frontmatter.author ||
       frontmatter.updated ||
+      frontmatter.image ||
       (frontmatter.tags && frontmatter.tags.length > 0) ||
       frontmatter.summary,
   );
@@ -362,8 +392,10 @@ export function renderMarkdown(rawMarkdown: string, ctx: RenderMarkdownContext):
 
   return {
     html: cleanHtml,
+    rawMarkdown,
     frontmatter,
     firstHeading,
+    headings,
     leadingH1Stripped,
   };
 }
