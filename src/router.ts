@@ -1,6 +1,7 @@
+import { ALL_SECTION_KEY, NAVIGATE_EVENT } from './config';
 import type { RouteState } from './types';
 
-export const ALL_SECTION_KEY = '_all';
+export { ALL_SECTION_KEY };
 
 const GITHUB_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
 const FIXTURE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
@@ -162,5 +163,5 @@ export function navigateTo(
   } else {
     window.history.pushState(null, '', url);
   }
-  window.dispatchEvent(new Event('md-display:navigate'));
+  window.dispatchEvent(new Event(NAVIGATE_EVENT));
 }

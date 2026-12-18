@@ -3,6 +3,7 @@ import hljs from 'highlight.js/lib/common';
 import { Marked, type Tokens } from 'marked';
 import { buildRouteUrl } from '../router';
 import type { FrontmatterData, RepoIndex, RepoSource, RouteState } from '../types';
+import { escapeHtml } from '../ui/format';
 import { parseFrontmatter } from './frontmatter';
 import { isMarkdownFile } from './tree';
 
@@ -33,14 +34,6 @@ const ALERT_LABELS: Record<string, string> = {
   warning: 'Warning',
   caution: 'Caution',
 };
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
 
 function slugifyHeading(text: string, used: Map<string, number>): string {
   const plain = text

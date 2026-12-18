@@ -1,7 +1,7 @@
 import { collectAllTags } from '../content/metadata';
 import { normalizeRepoInput } from '../router';
 import type { RepoIndex, RouteState } from '../types';
-import { escapeHtml, formatDisplayDate } from './render';
+import { escapeHtml, formatDisplayDate } from './format';
 import type { ThemeMode } from './theme';
 
 export type PaletteAction =

@@ -1,6 +1,8 @@
+import { STORAGE_KEYS } from '../config';
+
 export type ThemeMode = 'light' | 'dark';
 
-const STORAGE_KEY = 'md-display:theme';
+const STORAGE_KEY = STORAGE_KEYS.theme;
 
 export function getTheme(): ThemeMode {
   const attr = document.documentElement.getAttribute('data-theme');
