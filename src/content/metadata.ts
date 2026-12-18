@@ -1,10 +1,10 @@
+import { ENRICH_CONCURRENCY, MAX_ENRICH_ARTICLES, STORAGE_KEYS } from '../config';
 import type { ArticleEntry, FrontmatterData, RepoIndex, RepoSource } from '../types';
 import { parseFrontmatter } from './frontmatter';
 import { sortRepoIndexArticles } from './tree';
 
-const META_CACHE_PREFIX = 'md-display:meta:v1:';
-const MAX_ENRICH_ARTICLES = 40;
-const CONCURRENCY = 6;
+const META_CACHE_PREFIX = STORAGE_KEYS.metadataCachePrefix;
+const CONCURRENCY = ENRICH_CONCURRENCY;
 
 export interface CachedFrontmatterMeta {
   title?: string;

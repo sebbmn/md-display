@@ -1,15 +1,38 @@
 {
   "name": "md-display",
   "version": "0.1.0",
+  "description": "Minimalist client-side blog viewer that turns any public GitHub repo of Markdown files into a quiet, readable site.",
+  "license": "MIT",
   "private": true,
   "type": "module",
+  "homepage": "https://sebbmn.github.io/md-display/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sebbmn/md-display.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sebbmn/md-display/issues"
+  },
+  "keywords": [
+    "markdown",
+    "blog",
+    "github",
+    "github-pages",
+    "gfm",
+    "static",
+    "minimalist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

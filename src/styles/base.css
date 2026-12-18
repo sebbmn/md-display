@@ -2,7 +2,6 @@
 .md-viewer-root {
   --bg: #fcfcfb;
   --surface: #f4f4f1;
-  --surface-hover: #ecece7;
   --fg: #171716;
   --fg-body: #2c2c29;
   --fg-secondary: #60605b;
@@ -45,7 +44,6 @@
 [data-theme='dark'] .md-viewer-root {
   --bg: #111110;
   --surface: #191918;
-  --surface-hover: #222220;
   --fg: #f0f0ec;
   --fg-body: #d9d9d4;
   --fg-secondary: #9c9c96;

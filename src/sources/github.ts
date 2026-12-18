@@ -1,11 +1,14 @@
+import {
+  CACHE_TTL_MS,
+  MAX_SHALLOW_DIR_REQUESTS,
+  STORAGE_KEYS,
+} from '../config';
 import { buildRepoIndex } from '../content/tree';
 import type { RepoIndex, RepoSource, RepoTarget } from '../types';
 import { encodeRepoPath, RepoLoadError } from './source';
 
-const TOKEN_STORAGE_KEY = 'md-display:gh-token';
-const CACHE_PREFIX = 'md-display:cache:v1:';
-const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
-const MAX_SHALLOW_DIR_REQUESTS = 20;
+const TOKEN_STORAGE_KEY = STORAGE_KEYS.githubToken;
+const CACHE_PREFIX = STORAGE_KEYS.repoCachePrefix;
 
 interface CachedEntry<T> {
   ts: number;

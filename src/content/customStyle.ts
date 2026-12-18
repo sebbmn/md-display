@@ -1,4 +1,6 @@
-const STYLE_ELEMENT_ID = 'md-display-repo-style';
+import { REPO_STYLE_ELEMENT_ID } from '../config';
+
+const STYLE_ELEMENT_ID = REPO_STYLE_ELEMENT_ID;
 
 const DANGEROUS_VALUE_RE = /(javascript\s*:|vbscript\s*:|expression\s*\(|-moz-binding|behavior\s*:)/gi;
 
