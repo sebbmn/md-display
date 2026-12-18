@@ -1,44 +1,77 @@
-import type { RenderedMarkdown } from '../content/markdown';
+import { type RenderedMarkdown, resolveMediaUrl } from '../content/markdown';
 import { buildRouteUrl } from '../router';
-import type { ArticleEntry, RouteState } from '../types';
+import type { ArticleEntry, RepoSource, RouteState, SectionEntry } from '../types';
 import { escapeHtml, formatDisplayDate } from './format';
+import { renderCopyPageButton, renderRightToc } from './toc';
 
 export function renderArticleView(opts: {
   rendered: RenderedMarkdown;
   article: ArticleEntry;
+  section: SectionEntry | null;
+  source: RepoSource;
   route: RouteState;
   prevArticle: ArticleEntry | null;
   nextArticle: ArticleEntry | null;
 }): string {
-  const { rendered, article, route, prevArticle, nextArticle } = opts;
+  const { rendered, article, section, source, route, prevArticle, nextArticle } = opts;
 
   const fm = rendered.frontmatter;
   const hasFrontmatterHeader = Boolean(
-    fm.title || fm.author || fm.updated || (fm.tags && fm.tags.length > 0) || fm.summary,
+    fm.title ||
+      fm.author ||
+      fm.updated ||
+      fm.image ||
+      (fm.tags && fm.tags.length > 0) ||
+      fm.summary,
   );
 
   let headerBlock = '';
   if (hasFrontmatterHeader) {
     const displayTitle = fm.title || rendered.firstHeading || article.title;
-    const bylineBits: string[] = [];
 
+    // Top meta row: Date + Category (or first tag) as plain text
+    const metaBits: string[] = [];
     if (fm.updated) {
-      bylineBits.push(
-        `<time datetime="${escapeHtml(fm.updated)}">${escapeHtml(formatDisplayDate(fm.updated))}</time>`,
+      metaBits.push(
+        `<time class="article-meta-date" datetime="${escapeHtml(fm.updated)}">${escapeHtml(formatDisplayDate(fm.updated))}</time>`,
       );
     }
-    if (fm.author) {
-      bylineBits.push(`<span class="byline-author">${escapeHtml(fm.author)}</span>`);
+    if (section) {
+      const secHref = buildRouteUrl({
+        repo: route.repo,
+        ref: route.ref,
+        section: section.slug,
+      });
+      metaBits.push(
+        `<a class="article-meta-topic" href="${escapeHtml(secHref)}" data-internal-nav="true">${escapeHtml(section.label)}</a>`,
+      );
+    } else if (fm.tags && fm.tags.length > 0) {
+      const tagHref = buildRouteUrl({
+        repo: route.repo,
+        ref: route.ref,
+        tag: fm.tags[0],
+      });
+      metaBits.push(
+        `<a class="article-meta-topic" href="${escapeHtml(tagHref)}" data-internal-nav="true">${escapeHtml(fm.tags[0])}</a>`,
+      );
     }
 
-    const bylineHtml =
-      bylineBits.length > 0
-        ? `<div class="article-byline">${bylineBits.join('<span class="byline-sep" aria-hidden="true">·</span>')}</div>`
-        : '';
+    const metaRowHtml =
+      metaBits.length > 0 ? `<div class="article-meta-row">${metaBits.join('')}</div>` : '';
 
+    // Centered author line (no avatar, optional link)
+    let authorHtml = '';
+    if (fm.author) {
+      const authorName = fm.authorUrl
+        ? `<a href="${escapeHtml(fm.authorUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(fm.author)}</a>`
+        : escapeHtml(fm.author);
+      authorHtml = `<div class="article-author">Author: ${authorName}</div>`;
+    }
+
+    // Subtle inline topic links if tags exist
     const tagsHtml =
       fm.tags && fm.tags.length > 0
-        ? `<div class="article-tags" aria-label="Tags">${fm.tags
+        ? `<div class="article-tags" aria-label="Topics">${fm.tags
             .map((tag) => {
               const href = buildRouteUrl({
                 repo: route.repo,
@@ -50,17 +83,21 @@ export function renderArticleView(opts: {
             .join('')}</div>`
         : '';
 
-    const metaRow =
-      bylineHtml || tagsHtml ? `<div class="article-meta-row">${bylineHtml}${tagsHtml}</div>` : '';
-
     headerBlock = `
       <header class="article-header">
+        ${metaRowHtml}
         <h1 class="article-title">${escapeHtml(displayTitle)}</h1>
-        ${metaRow}
         ${fm.summary ? `<p class="article-summary">${escapeHtml(fm.summary)}</p>` : ''}
+        ${authorHtml}
+        ${tagsHtml}
       </header>
     `;
   }
+
+  const heroUrl = resolveMediaUrl(fm.image ?? article.image, article.path, source);
+  const heroHtml = heroUrl
+    ? `<figure class="article-hero"><img src="${escapeHtml(heroUrl)}" alt="" /></figure>`
+    : '';
 
   const pagerItems: string[] = [];
   if (prevArticle) {
@@ -98,10 +135,19 @@ export function renderArticleView(opts: {
       : '';
 
   return `
-    <div class="content-column">
-      ${headerBlock}
-      <article class="md-prose">${rendered.html}</article>
-      ${pagerHtml}
+    <div class="article-shell">
+      <div class="article-layout">
+        <div class="article-main">
+          <div class="article-inline-actions">
+            ${renderCopyPageButton('inline')}
+          </div>
+          ${headerBlock}
+          ${heroHtml}
+          <article class="md-prose">${rendered.html}</article>
+          ${pagerHtml}
+        </div>
+        ${renderRightToc(rendered.headings)}
+      </div>
     </div>
   `;
 }

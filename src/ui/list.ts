@@ -1,15 +1,15 @@
+import { resolveMediaUrl } from '../content/markdown';
 import { buildRouteUrl } from '../router';
-import type { ArticleEntry, RouteState, SectionEntry } from '../types';
+import type { ArticleEntry, RepoSource, RouteState, SectionEntry } from '../types';
 import { escapeHtml, formatDisplayDate } from './format';
 
-export function renderArticleRows(
+export function renderPostCards(
   articles: ArticleEntry[],
   route: RouteState,
-  sectionMap: Map<string, SectionEntry>,
-  showSectionBadge: boolean,
+  source: RepoSource,
 ): string {
   return `
-    <ul class="article-list" role="list">
+    <div class="post-feed">
       ${articles
         .map((article) => {
           const href = buildRouteUrl({
@@ -18,44 +18,43 @@ export function renderArticleRows(
             section: article.section ?? undefined,
             article: article.filename,
           });
-          const sectionLabel = article.section
-            ? sectionMap.get(article.section)?.label ?? article.section
-            : null;
 
-          const metaParts: string[] = [];
-          if (showSectionBadge && sectionLabel) {
-            metaParts.push(`<span class="row-meta-item">${escapeHtml(sectionLabel)}</span>`);
-          }
-          if (article.author) {
-            metaParts.push(`<span class="row-meta-item">${escapeHtml(article.author)}</span>`);
-          }
-          if (article.updated) {
-            metaParts.push(
-              `<time class="article-date" datetime="${escapeHtml(article.updated)}">${escapeHtml(formatDisplayDate(article.updated))}</time>`,
-            );
-          }
+          const coverUrl = resolveMediaUrl(article.image, article.path, source);
+          const mediaHtml = coverUrl
+            ? `<div class="post-card-media"><img src="${escapeHtml(coverUrl)}" alt="" loading="lazy" /></div>`
+            : '';
 
-          const tagsHtml =
+          const dateHtml = article.updated
+            ? `<time class="post-card-date" datetime="${escapeHtml(article.updated)}">${escapeHtml(formatDisplayDate(article.updated))}</time>`
+            : '';
+
+          const summaryHtml = article.summary
+            ? `<p class="post-card-summary">${escapeHtml(article.summary)}</p>`
+            : '';
+
+          const topicsHtml =
             article.tags && article.tags.length > 0
-              ? `<span class="row-tags">${article.tags
-                  .map((t) => `<span class="row-tag">#${escapeHtml(t)}</span>`)
-                  .join('')}</span>`
+              ? `<div class="post-card-topics">${article.tags
+                  .map((t) => `<span>${escapeHtml(t)}</span>`)
+                  .join('<span class="topic-dot" aria-hidden="true">·</span>')}</div>`
               : '';
 
           return `
-            <li class="article-list-item">
-              <a class="article-row" href="${escapeHtml(href)}" data-internal-nav="true">
-                <span class="article-row-main">
-                  <span class="article-row-title">${escapeHtml(article.title)}</span>
-                  ${tagsHtml}
-                </span>
-                ${metaParts.length > 0 ? `<span class="article-row-meta">${metaParts.join('')}</span>` : ''}
+            <article class="post-card${coverUrl ? ' has-media' : ''}">
+              <a class="post-card-link" href="${escapeHtml(href)}" data-internal-nav="true">
+                ${mediaHtml}
+                <div class="post-card-body">
+                  ${dateHtml}
+                  <h2 class="post-card-title">${escapeHtml(article.title)}</h2>
+                  ${summaryHtml}
+                  ${topicsHtml}
+                </div>
               </a>
-            </li>
+            </article>
           `;
         })
         .join('')}
-    </ul>
+    </div>
   `;
 }
 
@@ -64,33 +63,29 @@ export function renderArticleListView(opts: {
   description?: string;
   articles: ArticleEntry[];
   route: RouteState;
-  showSectionBadge: boolean;
-  sectionMap: Map<string, SectionEntry>;
+  source: RepoSource;
+  sectionMap?: Map<string, SectionEntry>;
   introHtml?: string | null;
   emptyMessage?: string;
 }): string {
-  const {
-    title,
-    description,
-    articles,
-    route,
-    showSectionBadge,
-    sectionMap,
-    introHtml,
-    emptyMessage,
-  } = opts;
+  const { title, description, articles, route, source, introHtml, emptyMessage } = opts;
 
-  const introBlock = introHtml
-    ? `<div class="section-intro"><div class="md-prose">${introHtml}</div></div>`
-    : '';
+  const headerBlock = introHtml
+    ? `<div class="index-intro"><div class="md-prose">${introHtml}</div></div>`
+    : `
+      <header class="index-header">
+        <h1 class="index-title">${escapeHtml(title)}</h1>
+        ${description ? `<p class="index-subtitle">${escapeHtml(description)}</p>` : ''}
+      </header>
+    `;
 
-  const listHtml =
+  const feedHtml =
     articles.length > 0
-      ? renderArticleRows(articles, route, sectionMap, showSectionBadge)
+      ? renderPostCards(articles, route, source)
       : introHtml
         ? ''
         : `
-          <div class="state-box" role="status">
+          <div class="state-box state-box-centered" role="status">
             <h2 class="state-title">No articles found</h2>
             <p class="state-message">
               ${escapeHtml(emptyMessage ?? 'No Markdown files were discovered here.')}
@@ -99,19 +94,9 @@ export function renderArticleListView(opts: {
         `;
 
   return `
-    <div class="content-column">
-      ${
-        !introHtml
-          ? `
-            <div class="view-header">
-              <h1 class="view-title">${escapeHtml(title)}</h1>
-              ${description ? `<p class="view-description">${escapeHtml(description)}</p>` : ''}
-            </div>
-          `
-          : ''
-      }
-      ${introBlock}
-      ${listHtml}
+    <div class="index-container">
+      ${headerBlock}
+      ${feedHtml}
     </div>
   `;
 }
